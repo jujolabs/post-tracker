@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-Tracker</title>
+<link id="favicon" rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #0f172a;          /* slate-900 */
+    --bg-elev: #0b1220;
+    --card: #1e293b;        /* slate-800 */
+    --card-hover: #243246;
+    --line: #334155;        /* slate-700 */
+    --text: #e2e8f0;        /* slate-200 */
+    --muted: #94a3b8;       /* slate-400 */
+    --accent: #3b82f6;      /* blue-500 */
+    --accent-hover: #2563eb;
+    --accent-soft: rgba(59,130,246,.15);
+    --ready: #22c55e;
+    --ready-bg: rgba(34,197,94,.14);
+    --danger: #f87171;
+    --danger-bg: rgba(248,113,113,.12);
+    --danger-hover: rgba(248,113,113,.2);
+    --radius: 14px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 30px 20px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  header h1 {
+    font-size: 20px; margin: 0; font-weight: 600; letter-spacing: -.01em;
+    display: flex; align-items: center; gap: 9px;
+  }
+  header h1 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); transition: background .2s, box-shadow .2s; }
+  header h1 .dot.ready { background: var(--ready); box-shadow: 0 0 0 4px var(--ready-bg); }
+  main { max-width: 780px; margin: 0 auto; padding: 14px 20px 72px; }
+
+  /* ---- buttons: all box style, icon + label ---- */
+  .btn {
+    font: inherit;
+    font-weight: 500;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--text);
+    background: var(--card);
+    border-color: var(--line);
+    transition: background .12s, border-color .12s, color .12s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--card-hover); }
+  .btn svg { width: 17px; height: 17px; flex: none; }
+
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn.danger { color: var(--danger); border-color: transparent; background: var(--danger-bg); }
+  .btn.danger:hover { background: var(--danger-hover); }
+  .btn.block { width: 100%; padding: 12px; font-size: 15px; }
+
+  /* ---- cards ---- */
+  .cards { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    transition: border-color .12s;
+  }
+  .card:hover { border-color: #3f4f68; }
+  .card .body { flex: 1; min-width: 0; }
+  .card .name {
+    font-weight: 600; font-size: 16px; margin: 0 0 3px; word-break: break-word;
+  }
+  .card a.url {
+    color: var(--muted); text-decoration: none; font-size: 13px; word-break: break-all;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .card a.url:hover { color: var(--accent); }
+  .card a.url svg { width: 13px; height: 13px; opacity: .7; }
+  .row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .pill .led { width: 7px; height: 7px; border-radius: 50%; }
+  .pill.ready { background: var(--ready-bg); color: var(--ready); }
+  .pill.ready .led { background: var(--ready); }
+  .pill.wait { background: rgba(148,163,184,.12); color: var(--muted); }
+  .pill.wait .led { background: var(--muted); }
+
+  .card .actions { display: flex; flex-direction: row; gap: 8px; align-items: center; }
+  .card .actions .btn { padding: 9px 13px; font-size: 13px; }
+
+  .empty {
+    text-align: center; color: var(--muted);
+    padding: 72px 20px;
+    border: 1px dashed var(--line); border-radius: var(--radius);
+    margin-top: 14px;
+  }
+  .empty p { margin: 0 0 18px; font-size: 15px; }
+  .empty .btn { display: inline-flex; }
+
+  /* ---- modal ---- */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(2,6,23,.66); backdrop-filter: blur(2px);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px; width: 100%; max-width: 440px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  .modal h2 { margin: 0 0 18px; font-size: 18px; font-weight: 600; }
+  .field { margin-bottom: 15px; }
+  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .field input, .field select {
+    font: inherit; width: 100%; padding: 10px 11px;
+    border: 1px solid var(--line); border-radius: var(--radius-sm);
+    background: var(--bg-elev); color: var(--text);
+  }
+  .field input::placeholder { color: #5b6b85; }
+  .field input:focus, .field select:focus {
+    outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .field .cooldown { display: flex; gap: 8px; }
+  .field .cooldown input { flex: 1; }
+  .field .cooldown select { width: 130px; }
+  .modal .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+  .modal .err { color: var(--danger); font-size: 13px; min-height: 18px; margin-bottom: 6px; }
+
+  @media (max-width: 560px) {
+    .card { flex-direction: column; align-items: stretch; }
+    .card .actions { min-width: 0; }
+  }
+
+  /* ---- toasts ---- */
+  #toasts {
+    position: fixed; right: 18px; bottom: 18px;
+    display: flex; flex-direction: column; gap: 10px; z-index: 50;
+  }
+  .toast {
+    background: var(--card); border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm); padding: 12px 16px;
+    color: var(--text); font-size: 14px; max-width: 320px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.4);
+    animation: toast-in .15s ease-out;
+  }
+  .toast.error { border-left-color: var(--danger); }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="dot" id="status-dot"></span>Post-Tracker</h1>
+  <button class="btn primary" id="add-btn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    Agregar
+  </button>
+</header>
+<main>
+  <div id="cards" class="cards"></div>
+  <div id="empty" class="empty" style="display:none">
+    <p>No hay items todavía.</p>
+    <button class="btn primary" id="empty-add">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Agregar el primero
+    </button>
+  </div>
+</main>
+
+<div id="toasts"></div>
+
+<div class="overlay" id="confirm-overlay">
+  <div class="modal">
+    <h2 id="confirm-title">Confirmar</h2>
+    <p id="confirm-msg" style="margin:0 0 4px; color:var(--muted); font-size:14px;"></p>
+    <div class="foot">
+      <button class="btn" id="confirm-cancel">Cancelar</button>
+      <button class="btn danger" id="confirm-ok">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+        Eliminar
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="modal-title">Agregar item</h2>
+    <div class="err" id="modal-err"></div>
+    <div class="field">
+      <label for="f-name">Nombre (opcional)</label>
+      <input id="f-name" type="text" placeholder="ej: r/algo">
+    </div>
+    <div class="field">
+      <label for="f-url">URL</label>
+      <input id="f-url" type="text" placeholder="https://...">
+    </div>
+    <div class="field">
+      <label for="f-cd">Cooldown</label>
+      <div class="cooldown">
+        <input id="f-cd" type="number" min="1" step="1" placeholder="72">
+        <select id="f-unit">
+          <option value="60">minutos</option>
+          <option value="3600" selected>horas</option>
+          <option value="86400">días</option>
+        </select>
+      </div>
+    </div>
+    <div class="foot">
+      <button class="btn" id="modal-cancel">Cancelar</button>
+      <button class="btn primary" id="modal-save">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        Guardar
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// --- inline SVG icons ---
+const ICON = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg>',
+  circle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg>',
+  edit:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
+  ext:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
+};
+
+let items = [];
+let editingId = null;       // null = creating
+let tick = null;
+
+const $ = (id) => document.getElementById(id);
+
+function confirmDialog(title, msg) {
+  return new Promise((resolve) => {
+    const ov = $("confirm-overlay");
+    $("confirm-title").textContent = title;
+    $("confirm-msg").textContent = msg || "";
+    ov.classList.add("open");
+    const cleanup = (val) => {
+      ov.classList.remove("open");
+      $("confirm-ok").onclick = null;
+      $("confirm-cancel").onclick = null;
+      ov.onclick = null;
+      document.removeEventListener("keydown", onKey);
+      resolve(val);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") cleanup(false);
+      if (e.key === "Enter") cleanup(true);
+    };
+    $("confirm-ok").onclick = () => cleanup(true);
+    $("confirm-cancel").onclick = () => cleanup(false);
+    ov.onclick = (e) => { if (e.target === ov) cleanup(false); };
+    document.addEventListener("keydown", onKey);
+    $("confirm-cancel").focus();
+  });
+}
+
+function toast(msg, type) {
+  const el = document.createElement("div");
+  el.className = "toast" + (type === "error" ? " error" : "");
+  el.textContent = msg;
+  $("toasts").appendChild(el);
+  setTimeout(() => {
+    el.style.transition = "opacity .2s";
+    el.style.opacity = "0";
+    setTimeout(() => el.remove(), 200);
+  }, type === "error" ? 4000 : 2200);
+}
+
+async function api(method, path, body) {
+  const opts = { method, headers: {} };
+  if (body !== undefined) {
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(path, opts);
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error((data && data.error) || ("HTTP " + res.status));
+  return data;
+}
+
+function absUrl(url) {
+  return /^[a-z][a-z0-9+.-]*:\/\//i.test(url) ? url : "https://" + url;
+}
+
+function hostOf(url) {
+  try { return new URL(absUrl(url)).host; } catch (e) { return url; }
+}
+
+function fmtRemaining(secs) {
+  if (secs <= 0) return "";
+  const d = Math.floor(secs / 86400);
+  const h = Math.floor((secs % 86400) / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  const parts = [];
+  if (d) parts.push(d + "d");
+  if (h || d) parts.push(h + "h");
+  if (m || h || d) parts.push(m + "m");
+  if (!d && !h) parts.push(s + "s");   // show seconds only when close
+  return parts.join(" ");
+}
+
+function computeRemaining(item) {
+  if (item.ready_at == null) return 0;
+  return Math.max(0, Math.round(item.ready_at - Date.now() / 1000));
+}
+
+function mkBtn(cls, icon, label, onclick, title) {
+  const b = document.createElement("button");
+  b.className = "btn " + cls;
+  b.innerHTML = icon + "<span>" + label + "</span>";
+  b.onclick = onclick;
+  if (title) b.title = title;
+  return b;
+}
+
+function render() {
+  const wrap = $("cards");
+  const empty = $("empty");
+  wrap.innerHTML = "";
+  if (items.length === 0) {
+    empty.style.display = "block";
+    return;
+  }
+  empty.style.display = "none";
+
+  for (const item of items) {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const body = document.createElement("div");
+    body.className = "body";
+
+    const name = document.createElement("p");
+    name.className = "name";
+    name.textContent = item.name || hostOf(item.url);
+    body.appendChild(name);
+
+    const link = document.createElement("a");
+    link.className = "url";
+    link.href = absUrl(item.url);
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.innerHTML = ICON.ext + "<span></span>";
+    link.lastChild.textContent = item.url;
+    body.appendChild(link);
+
+    const row = document.createElement("div");
+    row.className = "row";
+    const pill = document.createElement("span");
+    pill.dataset.id = item.id;
+    row.appendChild(pill);
+    body.appendChild(row);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const toggle = mkBtn("", "", "", null, "");
+    toggle.dataset.toggle = item.id;
+    actions.appendChild(toggle);
+    actions.appendChild(mkBtn("", ICON.edit, "Editar", () => openEdit(item), "Editar"));
+    actions.appendChild(mkBtn("danger", ICON.trash, "Eliminar", () => remove(item), "Eliminar"));
+
+    card.appendChild(body);
+    card.appendChild(actions);
+    wrap.appendChild(card);
+  }
+  updatePills();
+}
+
+function setFavicon(green) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 32;
+  const ctx = c.getContext("2d");
+  ctx.beginPath();
+  ctx.arc(16, 16, 12, 0, Math.PI * 2);
+  ctx.fillStyle = green ? "#22c55e" : "#64748b";   // ready green / idle gray, like header dot
+  ctx.fill();
+  document.getElementById("favicon").href = c.toDataURL("image/png");
+}
+
+let lastAnyReady = null;
+function updateStatus() {
+  const anyReady = items.some((it) => computeRemaining(it) <= 0);
+  document.getElementById("status-dot").classList.toggle("ready", anyReady);
+  if (anyReady !== lastAnyReady) {   // only touch favicon on change
+    setFavicon(anyReady);
+    lastAnyReady = anyReady;
+  }
+}
+
+function updatePills() {
+  updateStatus();
+  for (const item of items) {
+    const rem = computeRemaining(item);
+    const posted = rem > 0;   // in active cooldown == already posted
+
+    const pill = document.querySelector('span[data-id="' + item.id + '"]');
+    if (pill) {
+      if (posted) {
+        pill.className = "pill wait";
+        pill.innerHTML = '<span class="led"></span>Postear en: <strong>' + fmtRemaining(rem) + '</strong>';
+      } else {
+        pill.className = "pill ready";
+        pill.innerHTML = '<span class="led"></span>Listo para postear';
+      }
+      pill.dataset.id = item.id;
+    }
+
+    const btn = document.querySelector('button[data-toggle="' + item.id + '"]');
+    if (btn) {
+      if (posted) {
+        // in cooldown: click clears the timer -> ready
+        btn.className = "btn";
+        btn.innerHTML = ICON.circle + "<span>No posteado</span>";
+        btn.onclick = () => unpost(item.id);
+      } else {
+        // ready: click starts the timer (mark posted)
+        btn.className = "btn primary";
+        btn.innerHTML = ICON.check + "<span>Posteado</span>";
+        btn.onclick = () => markPosted(item.id);
+      }
+      btn.dataset.toggle = item.id;
+    }
+  }
+}
+
+async function load() {
+  try {
+    const data = await api("GET", "/api/items");
+    items = data.items;
+    render();
+  } catch (e) {
+    toast("Error cargando: " + e.message, "error");
+  }
+}
+
+function findItem(id) { return items.find((it) => it.id === id); }
+
+async function markPosted(id) {
+  const item = findItem(id);
+  if (!item) return;
+  const prev = { last_post: item.last_post, ready_at: item.ready_at, history: item.history.slice() };
+  const now = Date.now() / 1000;                 // optimistic: assume success now
+  item.last_post = now;
+  item.ready_at = now + item.cooldown;
+  item.history = item.history.concat(now);
+  updatePills();                                 // instant UI, no server wait
+  try {
+    Object.assign(item, await api("POST", "/api/items/" + id + "/posted"));
+    updatePills();                               // reconcile with server time
+  } catch (e) {
+    Object.assign(item, prev);                   // revert on failure
+    updatePills();
+    toast(e.message, "error");
+  }
+}
+
+async function unpost(id) {
+  const item = findItem(id);
+  if (!item) return;
+  const prev = { last_post: item.last_post, ready_at: item.ready_at, history: item.history.slice() };
+  item.last_post = null;                         // optimistic: back to ready
+  item.ready_at = null;
+  if (item.history.length) item.history = item.history.slice(0, -1);
+  updatePills();
+  try {
+    Object.assign(item, await api("POST", "/api/items/" + id + "/unpost"));
+    updatePills();
+  } catch (e) {
+    Object.assign(item, prev);
+    updatePills();
+    toast(e.message, "error");
+  }
+}
+
+async function remove(item) {
+  const label = item.name || hostOf(item.url);
+  const ok = await confirmDialog("Eliminar “" + label + "”?",
+    "Esta acción no se puede deshacer.");
+  if (!ok) return;
+  try { await api("DELETE", "/api/items/" + item.id); await load(); }
+  catch (e) { toast(e.message, "error"); }
+}
+
+// ---- modal ----
+
+function openAdd() {
+  editingId = null;
+  $("modal-title").textContent = "Agregar item";
+  $("f-name").value = "";
+  $("f-url").value = "";
+  $("f-cd").value = "";
+  $("f-unit").value = "3600";
+  $("modal-err").textContent = "";
+  $("overlay").classList.add("open");
+  $("f-name").focus();
+}
+
+function openEdit(item) {
+  editingId = item.id;
+  $("modal-title").textContent = "Editar item";
+  $("f-name").value = item.name || "";
+  $("f-url").value = item.url;
+  let unit = 3600, val = item.cooldown;
+  for (const u of [86400, 3600, 60]) {
+    if (item.cooldown % u === 0) { unit = u; val = item.cooldown / u; break; }
+  }
+  $("f-cd").value = val;
+  $("f-unit").value = String(unit);
+  $("modal-err").textContent = "";
+  $("overlay").classList.add("open");
+  $("f-name").focus();
+}
+
+function closeModal() { $("overlay").classList.remove("open"); }
+
+async function saveModal() {
+  const name = $("f-name").value.trim();
+  const url = $("f-url").value.trim();
+  const num = parseFloat($("f-cd").value);
+  const unit = parseInt($("f-unit").value, 10);
+  const errEl = $("modal-err");
+  errEl.textContent = "";
+
+  if (!url) { errEl.textContent = "URL requerida."; return; }
+  // validate the URL the way the server stores it (scheme auto-added)
+  try { new URL(absUrl(url)); }
+  catch (e) { errEl.textContent = "URL inválida."; return; }
+  if (!(num > 0)) { errEl.textContent = "Cooldown debe ser > 0."; return; }
+  const cooldown = Math.round(num * unit);
+
+  try {
+    if (editingId === null) {
+      await api("POST", "/api/items", { name, url, cooldown });
+    } else {
+      await api("PUT", "/api/items/" + editingId, { name, url, cooldown });
+    }
+    closeModal();
+    await load();
+  } catch (e) {
+    errEl.textContent = e.message;
+  }
+}
+
+// ---- wiring ----
+
+$("add-btn").onclick = openAdd;
+$("empty-add").onclick = openAdd;
+$("modal-cancel").onclick = closeModal;
+$("modal-save").onclick = saveModal;
+$("overlay").onclick = (e) => { if (e.target === $("overlay")) closeModal(); };
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeModal();
+  if (e.key === "Enter" && $("overlay").classList.contains("open")) saveModal();
+});
+
+tick = setInterval(updatePills, 1000);
+load();
+</script>
+</body>
+</html>

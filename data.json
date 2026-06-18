@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "f9c797fcd32f4b2394e8d3dc3eca62bf",
+      "name": "Google",
+      "url": "https://www.google.com",
+      "cooldown": 60,
+      "last_post": 1781749421.232063,
+      "history": [
+        1781747666.4452717,
+        1781748000.8698897,
+        1781748083.7141898,
+        1781749321.363949,
+        1781749421.232063
+      ]
+    },
+    {
+      "id": "4e9f4445f4fb4dde8caad7e82093ea28",
+      "name": "Youtube",
+      "url": "https://www.youtube.com",
+      "cooldown": 14400,
+      "last_post": 1781749441.0767152,
+      "history": [
+        1781749441.0767152
+      ]
+    },
+    {
+      "id": "97c4b0c642364c388e7f61cff2c165ff",
+      "name": "Reddit",
+      "url": "https://www.reddit.com/",
+      "cooldown": 86400,
+      "last_post": 1781748006.5018995,
+      "history": [
+        1781748006.5018995
+      ]
+    }
+  ]
+}
