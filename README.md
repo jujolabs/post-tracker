@@ -1,5 +1,10 @@
 # Post-Tracker
 
+![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
+![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Linux-555)
+![Dependencies](https://img.shields.io/badge/dependencies-none-success)
+![Frontend](https://img.shields.io/badge/Frontend-vanilla%20JS-F7DF1E?logo=javascript&logoColor=black)
+
 Llevá registro de **cuándo podés volver a postear** en cada lugar (subreddit,
 comunidad, foro, etc.) que tenga un cooldown. Post-Tracker te muestra, por cada
 link, si ya está **listo** o **cuánto falta**, y marcás el posteo con un click.
@@ -7,9 +12,16 @@ link, si ya está **listo** o **cuánto falta**, y marcás el posteo con un clic
 Corre 100% en tu máquina. No publica nada en ninguna plataforma — solo trackea
 tiempos. Un solo usuario, una sola máquina.
 
+## Pre-requisitos 
+
+Único requisito: **Python 3** (casi todas las Mac/Linux ya lo traen).
+
+Guía paso a paso para usuarios no técnicos: ver **[INSTALL.md](INSTALL.md)**.
+
 ## Cómo se usa
 
 **Mac:** doble click en `Post-Tracker.command`.
+
 **Linux:** desde una terminal, `./start.sh` (o `python3 server.py`).
 
 Se abre el navegador en la app. Ahí:
@@ -22,10 +34,6 @@ Se abre el navegador en la app. Ahí:
 4. **Editar** o **Eliminar** desde la misma card.
 
 Para cerrar: cerrá la ventana de terminal (o Ctrl-C). Tus datos quedan guardados.
-
-Guía paso a paso para usuarios no técnicos: ver **[INSTALL.md](INSTALL.md)**.
-
-Único requisito: **Python 3** (casi todas las Mac/Linux ya lo traen).
 
 ---
 
